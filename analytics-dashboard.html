@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Analytics 2024</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg:        #080b0f;
+      --surface:   #0e1217;
+      --border:    #1c2128;
+      --accent:    #f59e0b;
+      --accent2:   #fbbf24;
+      --muted:     #4b5563;
+      --text:      #e2e8f0;
+      --subtext:   #94a3b8;
+      --green:     #34d399;
+      --red:       #f87171;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      padding: 2rem 1.5rem 3rem;
+    }
+
+    /* ── Typography ── */
+    .brand-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      letter-spacing: -0.03em;
+      color: #fff;
+      line-height: 1;
+    }
+    .brand-title span { color: var(--accent); }
+
+    .eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .mono { font-family: 'Space Mono', monospace; }
+
+    /* ── Surfaces ── */
+    .card-surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem 1.5rem;
+      transition: border-color 0.2s;
+    }
+    .card-surface:hover { border-color: #2d3748; }
+
+    /* ── KPI Cards ── */
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.3rem 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.25s, transform 0.2s;
+      cursor: default;
+    }
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--accent-local, #f59e0b18) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .kpi-card:hover { transform: translateY(-2px); border-color: var(--accent-local, var(--accent)); }
+
+    .kpi-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.55rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .kpi-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+      color: #fff;
+      margin: 0.35rem 0 0.5rem;
+    }
+    .kpi-icon {
+      position: absolute;
+      top: 1rem; right: 1rem;
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+    }
+    .badge-up   { background: #052e1666; color: var(--green); font-size: 0.7rem; }
+    .badge-down { background: #2d0a0a66; color: var(--red);   font-size: 0.7rem; }
+
+    /* ── Section label ── */
+    .section-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.55rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    /* ── Quarter Filter Tabs ── */
+    .q-filter {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      display: inline-flex;
+      gap: 4px;
+    }
+    .q-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .q-btn.active {
+      background: var(--accent);
+      color: #000;
+    }
+    .q-btn:not(.active):hover { color: var(--text); background: #1c2128; }
+
+    /* ── Metric Toggle ── */
+    .metric-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.6rem;
+      padding: 4px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-transform: capitalize;
+    }
+    .metric-btn.active {
+      border-color: var(--accent);
+      background: #f59e0b18;
+      color: var(--accent);
+    }
+
+    /* ── Table ── */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .data-table th {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.55rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 400;
+    }
+    .data-table td { padding: 7px 8px; border-bottom: 1px solid #12171e; }
+    .data-table tr:hover td { background: #12171e; }
+    .data-table .col-r { text-align: right; font-family: 'Space Mono', monospace; }
+
+    /* ── Segment list ── */
+    .seg-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.45s ease both; }
+    .delay-1 { animation-delay: 0.05s; }
+    .delay-2 { animation-delay: 0.12s; }
+    .delay-3 { animation-delay: 0.19s; }
+    .delay-4 { animation-delay: 0.26s; }
+    .delay-5 { animation-delay: 0.33s; }
+    .delay-6 { animation-delay: 0.40s; }
+
+    canvas { display: block; }
+
+    /* ── Scrollable table wrapper ── */
+    .table-scroll { max-height: 230px; overflow-y: auto; }
+    .table-scroll::-webkit-scrollbar { width: 3px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 4px; }
+
+    /* ── Footer ── */
+    .footer-note {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.55rem;
+      letter-spacing: 0.2em;
+      color: #2d3748;
+      text-align: center;
+      margin-top: 1.5rem;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 767px) {
+      body { padding: 1rem 0.75rem 2rem; }
+      .kpi-value { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container-xxl" style="max-width:1140px">
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4 fade-up">
+    <div>
+      <div class="eyebrow mb-2">Analytics Dashboard</div>
+      <h1 class="brand-title mb-0">Sales Performance <span>2024</span></h1>
+    </div>
+    <div class="q-filter" id="qFilter">
+      <button class="q-btn active" data-q="All">All</button>
+      <button class="q-btn" data-q="Q1">Q1</button>
+      <button class="q-btn" data-q="Q2">Q2</button>
+      <button class="q-btn" data-q="Q3">Q3</button>
+      <button class="q-btn" data-q="Q4">Q4</button>
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3 fade-up delay-1">
+      <div class="kpi-card" style="--accent-local:#f59e0b">
+        <div class="kpi-icon" style="background:#f59e0b18"><i class="bi bi-graph-up-arrow" style="color:#f59e0b"></i></div>
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value" id="kpi-revenue">—</div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge rounded-pill badge-up mono">▲ 14.2%</span>
+          <span style="font-size:.72rem;color:var(--muted)">vs prev period</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 fade-up delay-2">
+      <div class="kpi-card" style="--accent-local:#34d399">
+        <div class="kpi-icon" style="background:#34d39918"><i class="bi bi-cash-coin" style="color:#34d399"></i></div>
+        <div class="kpi-label">Net Profit</div>
+        <div class="kpi-value" id="kpi-profit">—</div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge rounded-pill badge-up mono">▲ 9.8%</span>
+          <span id="kpi-margin" style="font-size:.72rem;color:var(--muted)"></span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 fade-up delay-3">
+      <div class="kpi-card" style="--accent-local:#60a5fa">
+        <div class="kpi-icon" style="background:#60a5fa18"><i class="bi bi-people-fill" style="color:#60a5fa"></i></div>
+        <div class="kpi-label">Customers</div>
+        <div class="kpi-value" id="kpi-customers">—</div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge rounded-pill badge-up mono">▲ 22.1%</span>
+          <span style="font-size:.72rem;color:var(--muted)">unique buyers</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 fade-up delay-4">
+      <div class="kpi-card" style="--accent-local:#a78bfa">
+        <div class="kpi-icon" style="background:#a78bfa18"><i class="bi bi-bag-check-fill" style="color:#a78bfa"></i></div>
+        <div class="kpi-label">Total Orders</div>
+        <div class="kpi-value" id="kpi-orders">—</div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge rounded-pill badge-up mono">▲ 18.5%</span>
+          <span style="font-size:.72rem;color:var(--muted)">fulfilled</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Charts Row -->
+  <div class="row g-3 mb-3">
+    <!-- Area Chart -->
+    <div class="col-12 col-md-8 fade-up delay-5">
+      <div class="card-surface h-100">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div class="section-label mb-0">Revenue vs Expenses</div>
+          <div class="d-flex gap-2" id="metricToggle">
+            <button class="metric-btn active" data-metric="revenue">Revenue</button>
+            <button class="metric-btn" data-metric="expenses">Expenses</button>
+            <button class="metric-btn" data-metric="profit">Profit</button>
+          </div>
+        </div>
+        <div style="position:relative;height:220px">
+          <canvas id="areaChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Donut + Segments -->
+    <div class="col-12 col-md-4 fade-up delay-6">
+      <div class="card-surface h-100">
+        <div class="section-label">Revenue by Segment</div>
+        <div style="position:relative;height:160px;margin-bottom:1rem">
+          <canvas id="donutChart"></canvas>
+        </div>
+        <div id="segmentList" class="d-flex flex-column gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bar + Table Row -->
+  <div class="row g-3">
+    <!-- Bar Chart -->
+    <div class="col-12 col-md-6 fade-up delay-5">
+      <div class="card-surface">
+        <div class="section-label">Monthly Order Volume</div>
+        <div style="position:relative;height:200px">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="col-12 col-md-6 fade-up delay-6">
+      <div class="card-surface">
+        <div class="section-label">Monthly Breakdown</div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th class="col-r">Revenue</th>
+                <th class="col-r">Expenses</th>
+                <th class="col-r">Profit</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note" id="footerNote"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ── Data ─────────────────────────────────────────────────────────────────────
+const ALL_DATA = [
+  { month:"Jan", revenue:42000, expenses:28000, customers:312, orders:528,  q:"Q1" },
+  { month:"Feb", revenue:38500, expenses:25000, customers:289, orders:471,  q:"Q1" },
+  { month:"Mar", revenue:51200, expenses:31000, customers:401, orders:643,  q:"Q1" },
+  { month:"Apr", revenue:47800, expenses:29500, customers:378, orders:601,  q:"Q2" },
+  { month:"May", revenue:63400, expenses:35000, customers:512, orders:821,  q:"Q2" },
+  { month:"Jun", revenue:58900, expenses:33000, customers:476, orders:762,  q:"Q2" },
+  { month:"Jul", revenue:71200, expenses:38500, customers:589, orders:943,  q:"Q3" },
+  { month:"Aug", revenue:69800, expenses:37000, customers:561, orders:897,  q:"Q3" },
+  { month:"Sep", revenue:82100, expenses:42000, customers:673, orders:1076, q:"Q3" },
+  { month:"Oct", revenue:78400, expenses:40000, customers:634, orders:1014, q:"Q4" },
+  { month:"Nov", revenue:91600, expenses:46000, customers:748, orders:1197, q:"Q4" },
+  { month:"Dec", revenue:104200,expenses:51000, customers:856, orders:1368, q:"Q4" },
+];
+
+const SEGMENTS = [
+  { name:"Enterprise", value:38, color:"#f59e0b" },
+  { name:"Mid-Market", value:29, color:"#fbbf24" },
+  { name:"SMB",        value:21, color:"#fde68a" },
+  { name:"Startup",   value:12, color:"#292524" },
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let activeQ      = "All";
+let activeMetric = "revenue";
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const fmt   = n => n >= 1000 ? `$${(n/1000).toFixed(0)}k` : `$${n}`;
+const fmtFull = n => `$${n.toLocaleString()}`;
+const filtered  = () => activeQ === "All" ? ALL_DATA : ALL_DATA.filter(d => d.q === activeQ);
+
+// ── Chart defaults ────────────────────────────────────────────────────────────
+Chart.defaults.color = "#4b5563";
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+const gridColor  = "#1c2128";
+const tooltipStyle = {
+  backgroundColor: "#0e1217",
+  borderColor: "#2d3748",
+  borderWidth: 1,
+  titleColor: "#f59e0b",
+  bodyColor: "#94a3b8",
+  padding: 10,
+  cornerRadius: 8,
+  titleFont: { family: "'Space Mono', monospace", size: 11 },
+  bodyFont:  { family: "'DM Sans', sans-serif",   size: 12 },
+};
+
+// ── Build charts ──────────────────────────────────────────────────────────────
+function makeGradient(ctx, color) {
+  const g = ctx.createLinearGradient(0, 0, 0, 220);
+  g.addColorStop(0,   color + "55");
+  g.addColorStop(1,   color + "00");
+  return g;
+}
+
+// Area chart
+let areaChart;
+function buildAreaChart() {
+  const ctx = document.getElementById("areaChart").getContext("2d");
+  const data = filtered();
+  const metricColors = { revenue:"#f59e0b", expenses:"#60a5fa", profit:"#34d399" };
+  const col = metricColors[activeMetric];
+
+  if (areaChart) areaChart.destroy();
+  areaChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: data.map(d => d.month),
+      datasets: [{
+        label: activeMetric.charAt(0).toUpperCase() + activeMetric.slice(1),
+        data: data.map(d => activeMetric === "profit" ? d.revenue - d.expenses : d[activeMetric]),
+        borderColor: col,
+        borderWidth: 2.5,
+        pointBackgroundColor: col,
+        pointRadius: 3,
+        pointHoverRadius: 6,
+        fill: true,
+        backgroundColor: makeGradient(ctx, col),
+        tension: 0.35,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { ...tooltipStyle,
+        callbacks: { label: ctx => " " + fmtFull(ctx.parsed.y) }
+      }},
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { font: { family:"'Space Mono',monospace", size:10 } } },
+        y: { grid: { color: gridColor }, ticks: { callback: fmt, font: { size:10 } } }
+      }
+    }
+  });
+}
+
+// Donut chart
+let donutChart;
+function buildDonutChart() {
+  const ctx = document.getElementById("donutChart").getContext("2d");
+  if (donutChart) donutChart.destroy();
+  donutChart = new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: SEGMENTS.map(s => s.name),
+      datasets: [{ data: SEGMENTS.map(s => s.value), backgroundColor: SEGMENTS.map(s => s.color), borderWidth: 2, borderColor: "#0e1217", hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: "62%",
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tooltipStyle, callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}%` } }
+      }
+    }
+  });
+
+  // Segment list
+  const list = document.getElementById("segmentList");
+  list.innerHTML = SEGMENTS.map(s => `
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-2">
+        <div class="seg-dot" style="background:${s.color}"></div>
+        <span style="font-size:.78rem;color:var(--subtext)">${s.name}</span>
+      </div>
+      <span class="mono" style="font-size:.72rem;font-weight:700;color:${s.color}">${s.value}%</span>
+    </div>
+  `).join("");
+}
+
+// Bar chart
+let barChart;
+function buildBarChart() {
+  const ctx = document.getElementById("barChart").getContext("2d");
+  const data = filtered();
+  const colors = data.map((_, i) => i === data.length - 1 ? "#f59e0b" : "#1c2128");
+  if (barChart) barChart.destroy();
+  barChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: data.map(d => d.month),
+      datasets: [{
+        label: "Orders",
+        data: data.map(d => d.orders),
+        backgroundColor: colors,
+        borderRadius: 5,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { ...tooltipStyle } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family:"'Space Mono',monospace", size:10 } } },
+        y: { grid: { color: gridColor }, ticks: { font: { size:10 } } }
+      }
+    }
+  });
+}
+
+// ── KPIs ──────────────────────────────────────────────────────────────────────
+function updateKPIs() {
+  const data = filtered();
+  const rev  = data.reduce((s,d) => s + d.revenue, 0);
+  const exp  = data.reduce((s,d) => s + d.expenses, 0);
+  const profit = rev - exp;
+  const margin = ((profit / rev) * 100).toFixed(1);
+
+  document.getElementById("kpi-revenue").textContent  = `$${(rev/1000).toFixed(0)}k`;
+  document.getElementById("kpi-profit").textContent   = `$${(profit/1000).toFixed(0)}k`;
+  document.getElementById("kpi-margin").textContent   = `${margin}% margin`;
+  document.getElementById("kpi-customers").textContent = data.reduce((s,d) => s+d.customers,0).toLocaleString();
+  document.getElementById("kpi-orders").textContent   = data.reduce((s,d) => s+d.orders,0).toLocaleString();
+}
+
+// ── Table ─────────────────────────────────────────────────────────────────────
+function updateTable() {
+  const data = filtered();
+  document.getElementById("tableBody").innerHTML = data.map(d => {
+    const p = d.revenue - d.expenses;
+    return `<tr>
+      <td style="color:#cbd5e1;font-weight:600">${d.month}</td>
+      <td class="col-r" style="color:#f0f4f8">${fmt(d.revenue)}</td>
+      <td class="col-r" style="color:var(--muted)">${fmt(d.expenses)}</td>
+      <td class="col-r" style="color:var(--green)">${fmt(p)}</td>
+    </tr>`;
+  }).join("");
+}
+
+// ── Footer ────────────────────────────────────────────────────────────────────
+function updateFooter() {
+  const data = filtered();
+  document.getElementById("footerNote").textContent =
+    `Sample Data — 2024 Fiscal Year — ${data.length} months displayed`;
+}
+
+// ── Render all ────────────────────────────────────────────────────────────────
+function renderAll() {
+  updateKPIs();
+  buildAreaChart();
+  buildBarChart();
+  updateTable();
+  updateFooter();
+}
+
+// ── Event listeners ───────────────────────────────────────────────────────────
+document.getElementById("qFilter").addEventListener("click", e => {
+  const btn = e.target.closest(".q-btn");
+  if (!btn) return;
+  activeQ = btn.dataset.q;
+  document.querySelectorAll(".q-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderAll();
+});
+
+document.getElementById("metricToggle").addEventListener("click", e => {
+  const btn = e.target.closest(".metric-btn");
+  if (!btn) return;
+  activeMetric = btn.dataset.metric;
+  document.querySelectorAll(".metric-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  buildAreaChart();
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+buildDonutChart();
+renderAll();
+</script>
+</body>
+</html>
